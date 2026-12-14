@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gw-config
+  labels:
+    app: api-gw
+data:
+  config.json: |
+    {
+      "port": [placeholder],
+      "redis_write_host": [placeholder],
+      "redis_read_host": [placeholder],
+      "redis_port": [placeholder]
+    }

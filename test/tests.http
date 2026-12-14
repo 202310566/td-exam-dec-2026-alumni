@@ -1,0 +1,82 @@
+# ==============================================================================
+# REST Client Test Suite
+# ==============================================================================
+# Instructions:
+# 1. Update @baseUrl as corresponds
+# 2. Click "Send Request" above any request block to execute it.
+# ==============================================================================
+
+@baseUrl = http://34.6.160.76:80
+
+### 0. Liveness Check
+# Verifies process responsiveness (Kubernetes liveness probe)
+GET {{baseUrl}}/live
+Accept: application/json
+
+### 1. Health / Readiness Check
+# Verifies connectivity from api-gw to both Redis Master (Headless) and Replicas (ClusterIP)
+GET {{baseUrl}}/health
+Accept: application/json
+
+### 2. Architecture & Routing Info
+# Shows pod hostname, loaded configuration source, and read/write routing rules
+GET {{baseUrl}}/info
+Accept: application/json
+
+### 3. Create Note 1 (WRITE Operation)
+# Routed directly to redis-0 via Headless Service (redis-0.redis-hl-svc)
+POST {{baseUrl}}/notes
+Content-Type: application/json
+
+{
+  "title": "StatefulSet Persistence",
+  "content": "Verifying persistence on redis-0 via Headless Service"
+}
+
+### 4. Create Note 2 (WRITE Operation)
+# Routed directly to redis-0 via Headless Service (redis-0.redis-hl-svc)
+POST {{baseUrl}}/notes
+Content-Type: application/json
+
+{
+  "title": "Stateless Load Balancing",
+  "content": "Verifying load balancing across api-gw Deployment replicas"
+}
+
+### 5. Read All Notes (READ Operation)
+# Routed to Redis pool via ClusterIP Service (redis-svc:6379)
+GET {{baseUrl}}/notes
+Accept: application/json
+
+### 6. Read Specific Note by ID (READ Operation)
+# Routed to Redis pool via ClusterIP Service (redis-svc:6379)
+GET {{baseUrl}}/notes/1
+Accept: application/json
+
+### 7. Read Second Note by ID (READ Operation)
+GET {{baseUrl}}/notes/2
+Accept: application/json
+
+### 8. Validation Test: Missing Fields (Error Handling)
+# Should return 400 Bad Request
+POST {{baseUrl}}/notes
+Content-Type: application/json
+
+{
+  "title": "Incomplete Note Without Content"
+}
+
+### 9. Validation Test: Non-existent Note
+# Should return 404 Not Found
+GET {{baseUrl}}/notes/9999
+Accept: application/json
+
+### 10. Delete Note by ID (WRITE Operation)
+# Routed directly to redis-0 via Headless Service (redis-0.redis-hl-svc)
+DELETE {{baseUrl}}/notes/1
+Accept: application/json
+
+### 11. Verify Note Was Deleted (READ Operation)
+# Should return 404 Not Found after deletion
+GET {{baseUrl}}/notes/1
+Accept: application/json

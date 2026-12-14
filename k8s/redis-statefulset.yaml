@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  labels:
+    app: redis
+spec:
+  serviceName: [placeholder]
+  replicas: 2
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              HOSTNAME=$(hostname)
+              echo "[INIT] Starting Redis on host: ${HOSTNAME}"
+
+              # Read secret password from mounted secret file
+              REDIS_PASSWORD=$(cat /etc/secrets/password)
+
+              # Determine role based on pod hostname index
+              if [ "${HOSTNAME}" = "redis-0" ]; then
+                echo "[INIT] Role: MASTER (Primary - Writes & Reads)"
+                exec redis-server \
+                  --requirepass "${REDIS_PASSWORD}" \
+                  --masterauth "${REDIS_PASSWORD}" \
+                  --dir /data \
+                  --appendonly yes \
+                  --protected-mode no
+              else
+                echo "[INIT] Role: REPLICA (Secondary - Read Only)"
+                echo "[INIT] Waiting for master (redis-0.redis-hl-svc) to accept connections..."
+                until redis-cli -h redis-0.redis-hl-svc -p 6379 -a "${REDIS_PASSWORD}" ping 2>/dev/null | grep -q PONG; do
+                  echo "[INIT] Master is not ready yet. Retrying in 2 seconds..."
+                  sleep 2
+                done
+                echo "[INIT] Master reachable! Starting replica of redis-0.redis-hl-svc:6379..."
+                exec redis-server \
+                  --requirepass "${REDIS_PASSWORD}" \
+                  --masterauth "${REDIS_PASSWORD}" \
+                  --replicaof redis-0.redis-hl-svc 6379 \
+                  --dir /data \
+                  --protected-mode no
+              fi
+          ports:
+            - name: redis
+              containerPort: 6379
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+            - name: secret-volume
+              mountPath: /etc/secrets
+              readOnly: true
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - redis-cli -a "$(cat /etc/secrets/password)" ping | grep -q PONG
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - redis-cli -a "$(cat /etc/secrets/password)" ping | grep -q PONG
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      volumes:
+        - name: secret-volume
+          secret:
+            secretName: redis-secret
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 500Mi

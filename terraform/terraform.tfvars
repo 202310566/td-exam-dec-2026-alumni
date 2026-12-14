@@ -1,0 +1,6 @@
+gcp-project   = [placeholder]
+gcp-zone       = [placeholder]
+gcp-region       = [placeholder]
+gcp-cluster-name = [placeholder]
+gcp-node-count =  [placeholder]
+gcp-node-size = [placeholder]

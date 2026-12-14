@@ -1,0 +1,50 @@
+name: Deploy to GKE
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  PROJECT_ID: [placeholder]
+  GKE_CLUSTER: [placeholder]
+  GKE_ZONE: [placeholder]
+  IMAGE_NAME_API: [placeholder]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    - name: Authenticate with Google Cloud
+      uses: google-github-actions/auth@v3
+      with:
+        credentials_json: [placeholder]
+    - uses: "google-github-actions/setup-gcloud@v3"
+      with:
+        install_components: "gke-gcloud-auth-plugin"
+    - name: Get GKE credentials
+      env:
+        CLOUDSDK_CONTAINER_USE_APPLICATION_DEFAULT_CREDENTIALS: true
+      run: gcloud container clusters get-credentials [placeholder] --zone [placeholder]
+
+    - name: Configure Docker
+      run: gcloud auth configure-docker gcr.io
+
+    - name: Build and push Docker image api
+      run: |
+        docker build -t [placeholder] -f src/Dockerfile src
+        docker build -t [placeholder] -f src/Dockerfile src
+        docker push [placeholder]
+        docker push [placeholder]
+
+    - name: Deploy to GKE
+      run: |
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl apply -f [placeholder]
+        kubectl rollout restart deployment/api-gw
