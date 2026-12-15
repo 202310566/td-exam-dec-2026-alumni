@@ -5,7 +5,7 @@ metadata:
   labels:
     app: redis
 spec:
-  clusterIP: none
+  clusterIP: None
   selector:
     app: redis
   ports:

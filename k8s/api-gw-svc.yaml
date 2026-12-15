@@ -5,7 +5,7 @@ metadata:
   labels:
     app: api-gw
 spec:
-  type: Loadbalancer
+  type: LoadBalancer
   selector:
     app: api-gw
   ports:
